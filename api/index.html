@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MailPeek</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;700&family=Newsreader:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#EDF0F2;--ink:#15232E;--mute:#667785;--line:#D3DAE0;--card:#fff;--open:#0B7A75;--click:#3A3FA8;--none:#8A97A1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Instrument Sans',system-ui,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:18px}
+h1{font:500 30px 'Newsreader',Georgia,serif;margin:0;letter-spacing:-.01em}
+.link{background:none;border:0;color:var(--mute);font:inherit;font-size:14px;cursor:pointer;padding:4px 0 4px 14px}
+.link:hover{color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;color:var(--ink)}
+input:focus,button:focus-visible,summary:focus-visible{outline:2px solid var(--click);outline-offset:1px}
+.btn{margin-top:14px;background:var(--ink);color:#fff;border:0;border-radius:8px;padding:11px 18px;font:inherit;font-weight:500;cursor:pointer}
+.btn.small{margin:0;padding:6px 12px;font-size:13px}
+.err{color:#B3261E;font-size:14px;margin-top:8px;min-height:18px}
+.stats{display:flex;gap:28px;margin:0 0 14px}
+.stats b{font:500 28px 'Newsreader',Georgia,serif;display:block;line-height:1.1}
+.stats span{font-size:13px;color:var(--mute)}
+details>summary{cursor:pointer;font-weight:500;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+.out{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.code{background:#F4F6F8;border:1px solid var(--line);border-radius:8px;padding:10px;font:13px/1.4 ui-monospace,Menlo,monospace;word-break:break-all;margin:6px 0 8px}
+.hint{font-size:13px;color:var(--mute)}
+.row{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:10px;overflow:hidden}
+.top{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;padding:14px 16px;cursor:pointer;width:100%;background:none;border:0;text-align:left;font:inherit;color:inherit}
+.subj{font-weight:500;overflow-wrap:anywhere}
+.to{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.st{white-space:nowrap;font-size:14px;font-weight:500;display:flex;align-items:center;gap:6px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--none)}
+.opened .dot{background:var(--open)}.opened{color:var(--open)}
+.clicked .dot{background:var(--click)}.clicked{color:var(--click)}
+.none{color:var(--none)}
+.meta{font-size:13px;color:var(--mute);padding:0 16px 12px}
+.ev{display:none;border-top:1px solid var(--line);padding:10px 16px;font-size:14px;background:#FAFBFC}
+.row.show .ev{display:block}
+.ev div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+.empty{text-align:center;color:var(--mute);padding:30px 10px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>MailPeek</h1>
+    <div><button class="link" id="refresh">Refresh</button><button class="link" id="logout">Log out</button></div>
+  </header>
+
+  <section class="card" id="login">
+    <label for="key" style="margin-top:0">Admin key</label>
+    <input id="key" type="password" autocomplete="current-password" placeholder="The ADMIN_KEY you set on Vercel">
+    <button class="btn" id="unlock">Unlock</button>
+    <div class="err" id="loginErr"></div>
+  </section>
+
+  <main id="app" class="hide">
+    <div class="stats">
+      <div><b id="s1">0</b><span>emails tracked</span></div>
+      <div><b id="s2">0</b><span>opened</span></div>
+      <div><b id="s3">0%</b><span>open rate</span></div>
+    </div>
+
+    <details class="card" id="newBox">
+      <summary>Track a new email</summary>
+      <label for="subject">Subject</label>
+      <input id="subject" placeholder="Quote for Load #4521">
+      <label for="rcpt">Sent to</label>
+      <input id="rcpt" placeholder="name@company.com">
+      <label for="url">Link to track (optional)</label>
+      <input id="url" type="url" placeholder="https://example.com/page">
+      <button class="btn" id="create">Create tracker</button>
+      <div class="err" id="createErr"></div>
+      <div class="out hide" id="out">
+        <div class="hint">Paste this at the end of your HTML email</div>
+        <div class="code" id="pix"></div>
+        <button class="btn small" data-copy="pix">Copy pixel</button>
+        <div id="linkBox" class="hide">
+          <div class="hint" style="margin-top:14px">Use this link instead of the original</div>
+          <div class="code" id="lnk"></div>
+          <button class="btn small" data-copy="lnk">Copy link</button>
+        </div>
+      </div>
+    </details>
+
+    <div id="list"></div>
+  </main>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+let KEY = '';
+try { KEY = localStorage.getItem('mp_key') || ''; } catch (e) {}
+
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function api(path, opt = {}) {
+  const r = await fetch(path, { ...opt, headers: { 'x-admin-key': KEY, 'Content-Type': 'application/json' } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || ('Error ' + r.status));
+  return j;
+}
+
+function ago(d) {
+  if (!d) return '';
+  const s = Math.max(1, Math.floor((Date.now() - new Date(d)) / 1000));
+  if (s < 60) return s + 's ago';
+  if (s < 3600) return Math.floor(s / 60) + 'm ago';
+  if (s < 86400) return Math.floor(s / 3600) + 'h ago';
+  return Math.floor(s / 86400) + 'd ago';
+}
+
+function who(ua) {
+  ua = ua || '';
+  if (/GoogleImageProxy/i.test(ua)) return 'Gmail';
+  if (/YahooMailProxy/i.test(ua)) return 'Yahoo Mail';
+  if (/Outlook/i.test(ua)) return 'Outlook';
+  if (/iPhone|iPad|Macintosh/i.test(ua)) return 'Apple device';
+  if (/Android/i.test(ua)) return 'Android';
+  if (/Windows/i.test(ua)) return 'Windows';
+  return ua ? ua.slice(0, 28) : 'Unknown';
+}
+
+function render(rows) {
+  const opened = rows.filter(r => r.opens > 0).length;
+  $('#s1').textContent = rows.length;
+  $('#s2').textContent = opened;
+  $('#s3').textContent = rows.length ? Math.round(opened / rows.length * 100) + '%' : '0%';
+  if (!rows.length) { $('#list').innerHTML = '<div class="empty">No tracked emails yet. Create one above.</div>'; return; }
+  $('#list').innerHTML = rows.map(r => {
+    const cls = r.clicks ? 'clicked' : r.opens ? 'opened' : 'none';
+    const label = r.clicks ? 'Clicked ' + r.clicks + '×' : r.opens ? 'Opened ' + r.opens + '×' : 'Not opened';
+    const ev = r.events.length
+      ? r.events.map(e => '<div><span>' + (e.type === 'click' ? 'Clicked link' : 'Opened') + ' · ' + esc(who(e.ua)) + '</span><span>' + ago(e.created_at) + '</span></div>').join('')
+      : '<div><span>No activity yet</span></div>';
+    return '<div class="row"><button class="top" data-toggle>' +
+      '<div><div class="subj">' + esc(r.subject || '(no subject)') + '</div><div class="to">' + esc(r.recipient || 'No recipient saved') + '</div></div>' +
+      '<div class="st ' + cls + '"><span class="dot"></span>' + label + '</div></button>' +
+      '<div class="meta">Sent ' + ago(r.created_at) + (r.last_open ? ' · Last open ' + ago(r.last_open) : '') + '</div>' +
+      '<div class="ev">' + ev + '</div></div>';
+  }).join('');
+}
+
+async function load() {
+  try { render(await api('/api/list')); }
+  catch (e) {
+    if (/key/i.test(e.message)) { logout(); $('#loginErr').textContent = e.message; }
+    else $('#list').innerHTML = '<div class="empty">' + esc(e.message) + '</div>';
+  }
+}
+
+function showApp() { $('#login').classList.add('hide'); $('#app').classList.remove('hide'); load(); }
+function logout() {
+  KEY = ''; try { localStorage.removeItem('mp_key'); } catch (e) {}
+  $('#app').classList.add('hide'); $('#login').classList.remove('hide');
+}
+
+$('#unlock').onclick = async () => {
+  KEY = $('#key').value.trim();
+  $('#loginErr').textContent = '';
+  try { await api('/api/list?limit=1'); try { localStorage.setItem('mp_key', KEY); } catch (e) {} showApp(); }
+  catch (e) { $('#loginErr').textContent = e.message; }
+};
+$('#logout').onclick = logout;
+$('#refresh').onclick = load;
+
+$('#create').onclick = async () => {
+  $('#createErr').textContent = '';
+  try {
+    const j = await api('/api/create', { method: 'POST', body: JSON.stringify({ subject: $('#subject').value, recipient: $('#rcpt').value }) });
+    const o = location.origin;
+    $('#pix').textContent = '<img src="' + o + '/api/track?id=' + j.id + '" width="1" height="1" alt="">';
+    const u = $('#url').value.trim();
+    $('#linkBox').classList.toggle('hide', !u);
+    if (u) $('#lnk').textContent = o + '/api/click?id=' + j.id + '&u=' + encodeURIComponent(u);
+    $('#out').classList.remove('hide');
+    load();
+  } catch (e) { $('#createErr').textContent = e.message; }
+};
+
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-toggle]');
+  if (t) t.parentElement.classList.toggle('show');
+  const c = e.target.closest('[data-copy]');
+  if (c) {
+    try { await navigator.clipboard.writeText($('#' + c.dataset.copy).textContent); c.textContent = 'Copied'; setTimeout(() => c.textContent = c.dataset.copy === 'pix' ? 'Copy pixel' : 'Copy link', 1500); } catch (err) {}
+  }
+});
+
+if (KEY) showApp();
+setInterval(() => { if (KEY && !document.hidden) load(); }, 30000);
+</script>
+</body>
+</html>
